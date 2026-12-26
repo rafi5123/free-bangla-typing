@@ -96,6 +96,12 @@
       border-color: #f59e0b !important;
       z-index: 10;
     }
+    .kb-key.error-key {
+      background-color: #fee2e2 !important;
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px #ef4444, 0 4px 12px rgba(239, 68, 68, 0.4) !important;
+      z-index: 11;
+    }
 
     /* Finger Color Zones */
     .finger-l-pinky { background-color: #fee2e2; border-color: #fca5a5; }
@@ -615,7 +621,7 @@
             desc: 'গ ঘ দ ধ < ড় ঢ় ; : ঃ ৎ \' " চর্চা করুন।',
             time: 85,
             tip: 'সেমিকোলন, কোলন ও উদ্ধৃতি চিহ্নগুলো ডান হাতের কনিষ্ঠা দিয়ে চাপুন।',
-            text: 'গ ঘ দ ধ < ড় ঢ় : ঃ ৎ \' " গ ঘ দ ধ < ড় ঢ় : ৎ'
+            text: 'গ ঘ দ ধ < ড় ঢ় ; : ঃ ৎ \' " গ ঘ দ ধ < ড় ঢ় ; : ৎ'
           },
           {
             id: '3-4',
@@ -1318,14 +1324,17 @@
       document.querySelectorAll('.kb-key').forEach(el => {
         el.classList.remove('target-key', 'target-shift');
       });
+
       const currentChar = targetChars[currentIndex];
       if (!currentChar) return;
       const info = CHAR_TO_KEY_INFO[currentChar];
+
       if (info) {
         hintKeyBadge.textContent = info.label;
         hintFingerText.textContent = info.fname;
         const targetEl = document.querySelector(`.kb-key[data-key="${CSS.escape(info.key)}"]`);
         if (targetEl) targetEl.classList.add('target-key');
+
         if (info.shift) {
           const isLeftHandKey = ['1','2','3','4','5','q','w','e','r','t','a','s','d','f','g','z','x','c','v','b'].includes(info.key);
           const shiftKeyId = isLeftHandKey ? 'ShiftRight' : 'ShiftLeft';
@@ -1438,29 +1447,29 @@
         if (span) {
           span.className = 'char-correct px-[1px]';
         }
-        currentIndex++;
-        if (currentIndex < targetChars.length) {
-          const nextSpan = textDisplay.querySelector(`span[data-idx="${currentIndex}"]`);
-          if (nextSpan) {
-            nextSpan.className = 'char-current px-[1px]';
-            nextSpan.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
-        } else {
-          updateLiveStats();
-          finishLesson();
-          return;
-        }
       } else {
         playErrorSound();
         totalErrors++;
         if (span) {
-          span.classList.add('char-incorrect', 'shake');
+          // ভুল হলে বর্ণটি লাল হবে কিন্তু পরের বর্ণে এগিয়ে যাবে
+          span.className = 'char-incorrect shake px-[1px]';
           setTimeout(() => span.classList.remove('shake'), 220);
         }
       }
 
-      updateLiveStats();
-      updateKeyboardHighlight();
+      currentIndex++;
+      if (currentIndex < targetChars.length) {
+        const nextSpan = textDisplay.querySelector(`span[data-idx="${currentIndex}"]`);
+        if (nextSpan) {
+          nextSpan.className = 'char-current px-[1px]';
+          nextSpan.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        updateLiveStats();
+        updateKeyboardHighlight();
+      } else {
+        updateLiveStats();
+        finishLesson();
+      }
     }
 
     function finishLesson() {
@@ -1550,10 +1559,15 @@
         const mapped = EN_TO_BIJOY[e.key] || EN_TO_BIJOY[e.key.toLowerCase()];
         if (mapped) {
           e.preventDefault();
+          const isError = mapped !== targetChars[currentIndex];
           handleTypedChar(mapped);
           const kbEl = document.querySelector(`.kb-key[data-key="${CSS.escape(e.key.toLowerCase())}"]`);
           if (kbEl) {
             kbEl.classList.add('pressed');
+            if (isError) {
+              kbEl.classList.add('error-key');
+              setTimeout(() => kbEl.classList.remove('error-key'), 250);
+            }
             setTimeout(() => kbEl.classList.remove('pressed'), 120);
           }
         }
