@@ -493,6 +493,18 @@
     // Extra common mapping for 'ো' (e-kar + aa-kar) and punctuation
     CHAR_TO_KEY_INFO['ো'] = { key: 'c', shift: false, label: 'C তারপর F (ে+া)', fname: 'বাম মধ্যমা → বাম তর্জনী' };
     CHAR_TO_KEY_INFO['ৌ'] = { key: 'x', shift: true, label: 'Shift + X', fname: 'বাম অনামিকা' };
+    // স্বরবর্ণ (অ থেকে ঔ) এর জন্য সঠিক কী ও আঙুলের নির্দেশিকা
+    CHAR_TO_KEY_INFO['অ'] = { key: 'f', shift: true, label: 'Shift + F', fname: 'ডান কনিষ্ঠা + বাম তর্জনী' };
+    CHAR_TO_KEY_INFO['আ'] = { key: 'g', shift: false, label: 'G তারপর F', fname: 'বাম তর্জনী' };
+    CHAR_TO_KEY_INFO['ই'] = { key: 'g', shift: false, label: 'G তারপর D', fname: 'বাম তর্জনী → বাম মধ্যমা' };
+    CHAR_TO_KEY_INFO['ঈ'] = { key: 'g', shift: false, label: 'G তারপর Shift + D', fname: 'বাম তর্জনী → বাম মধ্যমা' };
+    CHAR_TO_KEY_INFO['উ'] = { key: 'g', shift: false, label: 'G তারপর S', fname: 'বাম তর্জনী → বাম অনামিকা' };
+    CHAR_TO_KEY_INFO['ঊ'] = { key: 'g', shift: false, label: 'G তারপর Shift + S', fname: 'বাম তর্জনী → বাম অনামিকা' };
+    CHAR_TO_KEY_INFO['ঋ'] = { key: 'g', shift: false, label: 'G তারপর A', fname: 'বাম তর্জনী → বাম কনিষ্ঠা' };
+    CHAR_TO_KEY_INFO['এ'] = { key: 'g', shift: false, label: 'G তারপর C', fname: 'বাম তর্জনী → বাম মধ্যমা' };
+    CHAR_TO_KEY_INFO['ঐ'] = { key: 'g', shift: false, label: 'G তারপর Shift + C', fname: 'বাম তর্জনী → বাম মধ্যমা' };
+    CHAR_TO_KEY_INFO['ও'] = { key: 'x', shift: false, label: 'X', fname: 'বাম অনামিকা' };
+    CHAR_TO_KEY_INFO['ঔ'] = { key: 'x', shift: true, label: 'Shift + X', fname: 'ডান কনিষ্ঠা + বাম অনামিকা' };
     CHAR_TO_KEY_INFO['ঁ'] = { key: '7', shift: true, label: 'Shift + 7', fname: 'ডান তর্জনী' };
     CHAR_TO_KEY_INFO['ঃ'] = { key: '\\', shift: true, label: 'Shift + \\', fname: 'ডান কনিষ্ঠা' };
     CHAR_TO_KEY_INFO['ৎ'] = { key: '\\', shift: false, label: '\\', fname: 'ডান কনিষ্ঠা' };
@@ -504,6 +516,19 @@
     EN_TO_BIJOY['>'] = '>';
     // ও-কার (ো) সরাসরি C তারপর F চেপে লিখতে হবে; তাই ও-কারের জন্য ekarPending ট্র্যাকিং ব্যবহার করা হবে
     let pendingEkar = false;
+    // স্বরবর্ণ (আ, ই, ঈ, উ, ঊ, ঋ, এ, ঐ, ঔ) লেখার জন্য G (হসন্ত) ট্র্যাকিং
+    let pendingHasanta = false;
+    const HASANTA_VOWEL_MAP = {
+      'আ': { key: 'f', shift: false, label: 'F (া)', fname: 'বাম তর্জনী' },
+      'ই': { key: 'd', shift: false, label: 'D (ি)', fname: 'বাম মধ্যমা' },
+      'ঈ': { key: 'd', shift: true,  label: 'Shift + D (ী)', fname: 'ডান কনিষ্ঠা + বাম মধ্যমা' },
+      'উ': { key: 's', shift: false, label: 'S (ু)', fname: 'বাম অনামিকা' },
+      'ঊ': { key: 's', shift: true,  label: 'Shift + S (ূ)', fname: 'ডান কনিষ্ঠা + বাম অনামিকা' },
+      'ঋ': { key: 'a', shift: false, label: 'A (ৃ)', fname: 'বাম কনিষ্ঠা' },
+      'এ': { key: 'c', shift: false, label: 'C (ে)', fname: 'বাম মধ্যমা' },
+      'ঐ': { key: 'c', shift: true,  label: 'Shift + C (ৈ)', fname: 'ডান কনিষ্ঠা + বাম মধ্যমা' },
+      'ঔ': { key: 'x', shift: true,  label: 'Shift + X (ৌ)', fname: 'ডান কনিষ্ঠা + বাম অনামিকা' }
+    };
 
     /*************************************************************************
      * 3. 10-CHAPTER PROGRESSIVE CURRICULUM (79 LESSONS)
@@ -1188,6 +1213,8 @@
 
     function isLessonUnlocked(idx) {
       if (idx === 0) return true;
+      // লেভেল ৩.২২ সরাসরি প্র্যাকটিসের জন্য আনলক রাখা হলো
+      if (flatLessons[idx] && flatLessons[idx].id === '3-22') return true;
       const prevLesson = flatLessons[idx - 1];
       return Boolean(progressData[prevLesson.id] && progressData[prevLesson.id].stars > 0);
     }
@@ -1438,6 +1465,8 @@
       started = false;
       finished = false;
       startTimeStamp = null;
+      pendingEkar = false;
+      pendingHasanta = false;
 
       lessonChapterBadge.textContent = currentLesson.chapterTitle;
       lessonTitle.textContent = currentLesson.title;
@@ -1654,6 +1683,35 @@
           } else {
             pendingEkar = false;
           }
+
+          // স্বরবর্ণ হ্যান্ডলিং: বিজয় ৫২-তে '্' (G) তারপর নির্দিষ্ট কার-কী চাপলে স্বরবর্ণ হয়
+          const hasantaInfo = HASANTA_VOWEL_MAP[expected];
+          if (hasantaInfo) {
+            if (mapped === '্' && !pendingHasanta) {
+              pendingHasanta = true;
+              hintKeyBadge.textContent = hasantaInfo.label;
+              hintFingerText.textContent = hasantaInfo.fname;
+              playClickSound();
+              // ভার্চুয়াল কিবোর্ডে পরবর্তী কী-টি হাইলাইট করা
+              document.querySelectorAll('.kb-key').forEach(el => el.classList.remove('target-key', 'target-shift'));
+              const nextEl = document.querySelector(`.kb-key[data-key="${CSS.escape(hasantaInfo.key)}"]`);
+              if (nextEl) nextEl.classList.add('target-key');
+              if (hasantaInfo.shift) {
+                const shiftEl = document.querySelector('.kb-key[data-key="ShiftRight"]');
+                if (shiftEl) shiftEl.classList.add('target-shift');
+              }
+              return;
+            }
+            if (pendingHasanta && e.key.toLowerCase() === hasantaInfo.key && e.shiftKey === hasantaInfo.shift) {
+              pendingHasanta = false;
+              handleTypedChar(expected);
+              return;
+            }
+            pendingHasanta = false;
+          } else {
+            pendingHasanta = false;
+          }
+
           const isError = mapped !== expected;
           handleTypedChar(mapped);
           const kbEl = document.querySelector(`.kb-key[data-key="${CSS.escape(e.key.toLowerCase())}"]`);
@@ -1724,7 +1782,8 @@
 
     // Initialize App
     renderVirtualKeyboard();
-    loadLesson(0);
+    const initialLessonIdx = flatLessons.findIndex(l => l.id === '3-22');
+    loadLesson(initialLessonIdx !== -1 ? initialLessonIdx : 0);
   </script>
 </body>
 </html>
